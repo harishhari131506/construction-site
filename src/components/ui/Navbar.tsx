@@ -41,7 +41,7 @@ export const Navbar = () => {
                 </Link>
 
                 <nav className="hidden md:flex gap-8 text-xs font-sans tracking-widest">
-                    <button onClick={() => handleNavigation('projects')} className="hover:text-[#B8966F] transition-colors duration-300 uppercase">PROJECTS</button>
+                    <button onClick={() => handleNavigation('projects ')} className="hover:text-[#B8966F] transition-colors duration-300 uppercase">PROJECTS</button>
                     <button onClick={() => handleNavigation('services')} className="hover:text-[#B8966F] transition-colors duration-300 uppercase">SERVICES</button>
                     {/* <Link to="/about" className="hover:text-[#B8966F] transition-colors duration-300">ABOUT</Link> */}
                     <button onClick={() => handleNavigation('contact')} className="hover:text-[#B8966F] transition-colors duration-300 uppercase">CONTACT</button>
