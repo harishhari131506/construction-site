@@ -1,5 +1,5 @@
 import { useRef, useState, useLayoutEffect, useEffect } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { View, PerspectiveCamera } from '@react-three/drei';
 import { HeroSceneContent } from '../components/3d/HeroScene';
 import { HeroOverlay } from '../components/ui/HeroOverlay';
@@ -13,44 +13,6 @@ import { AdvancedBackground, ServicesContent } from '../components/Services/Serv
 import { useLocation } from 'react-router-dom';
 
 gsap.registerPlugin(ScrollTrigger);
-
-// Helper to calculate progress of an element in view (0 when entering bottom, 1 when leaving top)
-// actually for our scene we might want: 0 when top touches bottom of screen, 1 when bottom touches top.
-const useElementScrollProgress = (ref: React.RefObject<HTMLElement>) => {
-    const [progress, setProgress] = useState(0);
-
-    useLayoutEffect(() => {
-        if (!ref.current) return;
-
-        const el = ref.current;
-
-        const update = () => {
-            // Calculate how much of the element has been scrolled past
-            // We want 0 at start, 1 at finish.
-            // Rect relative to viewport
-            const rect = el.getBoundingClientRect();
-            const windowHeight = window.innerHeight;
-            const elHeight = rect.height;
-
-            // Distance traveled: (windowHeight - rect.top)
-            // Total distance to travel to be fully done: (windowHeight + elHeight)
-            // But usually we want 0 when it starts becoming visible?
-
-            let p = (windowHeight - rect.top) / (windowHeight + elHeight);
-
-            // Clamp
-            p = Math.max(0, Math.min(1, p));
-            setProgress(p);
-        };
-
-        window.addEventListener('scroll', update);
-        update();
-
-        return () => window.removeEventListener('scroll', update);
-    }, [ref]);
-
-    return progress;
-}
 
 const Home = () => {
     useSEO({

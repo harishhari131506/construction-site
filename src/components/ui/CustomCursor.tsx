@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 
 const CustomCursor = () => {
     const cursorRef = useRef<HTMLDivElement>(null);
     const cursorDotRef = useRef<HTMLDivElement>(null);
-    const [isHovering, setIsHovering] = useState(false);
 
     useEffect(() => {
         const cursor = cursorRef.current;
@@ -28,7 +27,6 @@ const CustomCursor = () => {
 
         // Hover detection
         const handleMouseEnter = () => {
-            setIsHovering(true);
             gsap.to(cursor, {
                 scale: 2,
                 duration: 0.3,
@@ -37,7 +35,6 @@ const CustomCursor = () => {
         };
 
         const handleMouseLeave = () => {
-            setIsHovering(false);
             gsap.to(cursor, {
                 scale: 1,
                 duration: 0.3,

@@ -1,5 +1,5 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Cloud, Environment, Float, Image } from '@react-three/drei';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, Cloud } from '@react-three/drei';
 import { Suspense, useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -9,7 +9,6 @@ gsap.registerPlugin(ScrollTrigger);
 
 const ArchitecturalComposition = () => {
     const groupRef = useRef<THREE.Group>(null);
-    const { viewport } = useThree();
 
     useLayoutEffect(() => {
         if (!groupRef.current) return;
