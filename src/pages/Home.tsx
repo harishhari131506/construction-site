@@ -1,12 +1,56 @@
-import { useSEO } from '../hooks/useSEO';
-import { HeroScene } from '../components/3d/HeroScene';
+import { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { View, PerspectiveCamera } from '@react-three/drei';
+import { HeroSceneContent } from '../components/3d/HeroScene';
 import { HeroOverlay } from '../components/ui/HeroOverlay';
+import ProjectsPage from '../components/Projects/ProjectsPage';
+import Contact from './Contact';
+import { useSEO } from '../hooks/useSEO';
 import Lenis from 'lenis';
-import { useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { AdvancedBackground, ServicesContent } from '../components/Services/Services3DBackground'
+import { useLocation } from 'react-router-dom';
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Helper to calculate progress of an element in view (0 when entering bottom, 1 when leaving top)
+// actually for our scene we might want: 0 when top touches bottom of screen, 1 when bottom touches top.
+const useElementScrollProgress = (ref: React.RefObject<HTMLElement>) => {
+    const [progress, setProgress] = useState(0);
+
+    useLayoutEffect(() => {
+        if (!ref.current) return;
+
+        const el = ref.current;
+
+        const update = () => {
+            // Calculate how much of the element has been scrolled past
+            // We want 0 at start, 1 at finish.
+            // Rect relative to viewport
+            const rect = el.getBoundingClientRect();
+            const windowHeight = window.innerHeight;
+            const elHeight = rect.height;
+
+            // Distance traveled: (windowHeight - rect.top)
+            // Total distance to travel to be fully done: (windowHeight + elHeight)
+            // But usually we want 0 when it starts becoming visible?
+
+            let p = (windowHeight - rect.top) / (windowHeight + elHeight);
+
+            // Clamp
+            p = Math.max(0, Math.min(1, p));
+            setProgress(p);
+        };
+
+        window.addEventListener('scroll', update);
+        update();
+
+        return () => window.removeEventListener('scroll', update);
+    }, [ref]);
+
+    return progress;
+}
 
 const Home = () => {
     useSEO({
@@ -14,7 +58,28 @@ const Home = () => {
         description: 'End-to-end home construction services in India. Design, build, plumbing, electrical, and turnkey solutions.'
     });
 
+    const containerRef = useRef<HTMLDivElement>(null);
+    const heroViewRef = useRef<HTMLDivElement>(null);
+    const servicesViewRef = useRef<HTMLElement>(null);
+    const location = useLocation();
+
     useEffect(() => {
+        if (location.state && (location.state as any).scrollTo) {
+            const id = (location.state as any).scrollTo;
+            const element = document.getElementById(id);
+            if (element) {
+                // Determine offset if needed, but smooth scroll usually works well directly
+                setTimeout(() => {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                }, 100); // Small delay to ensure layout
+            }
+        }
+    }, [location]);
+
+    // We will use a GSAP ScrollTrigger to simplify getting progress for the construction scene
+    const [serviceProgress, setServiceProgress] = useState(0);
+
+    useLayoutEffect(() => {
         const lenis = new Lenis({
             duration: 1.2,
             easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -30,51 +95,113 @@ const Home = () => {
 
         requestAnimationFrame(raf);
 
+        // Connect GSAP to Lenis? Usually not strictly needed if we just read DOM rects unless using specific ScrollTrigger scrubbers.
+        // We'll use simple scroll listener or GSAP update loop.
+
+        const ctx = gsap.context(() => {
+            if (servicesViewRef.current) {
+                ScrollTrigger.create({
+                    trigger: servicesViewRef.current,
+                    start: "top bottom", // when top of services hits bottom of viewport
+                    end: "bottom top", // when bottom of services hits top of viewport
+                    onUpdate: (self) => {
+                        setServiceProgress(self.progress);
+                    }
+                });
+            }
+        }, containerRef);
+
         return () => {
             lenis.destroy();
+            ctx.revert();
         };
     }, []);
 
     return (
-        <div className="relative w-full bg-[#0a0a0a] text-white">
-            {/* 3D Background Layer - Fixed to stay behind */}
-            <div className="fixed inset-0 z-0 pointer-events-none">
-                <HeroScene />
+        <div ref={containerRef} className="w-full bg-[#0a0a0a]">
+            {/* 3D CANVAS LAYER - Fixed Background */}
+            <Canvas
+                shadows
+                className="pointer-events-none"
+                style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    pointerEvents: 'none',
+                    zIndex: 0
+                }}
+                eventSource={containerRef as unknown as React.RefObject<HTMLElement>}
+            >
+                <View track={heroViewRef as unknown as React.RefObject<HTMLElement>}>
+                    <HeroSceneContent />
+                    <PerspectiveCamera makeDefault position={[0, 0, 10]} fov={30} onUpdate={c => c.layers.set(0)} />
+                </View>
+
+                <View track={servicesViewRef as unknown as React.RefObject<HTMLElement>}>
+                    <AdvancedBackground />
+                    {/* FIXED: Better camera position and FOV for proper framing */}
+                    <PerspectiveCamera
+                        makeDefault
+                        position={[0, 8, 70]}  // Changed from [0, 5, 45]
+                        fov={50}                // Changed from 80
+                        onUpdate={c => {
+                            c.lookAt(0, -5, 0);
+                            c.layers.set(1);
+                        }}
+                    />
+                </View>
+            </Canvas>
+
+            {/* SCROLL CONTENT LAYER */}
+
+            {/* 1. HERO SECTION */}
+            <div ref={heroViewRef} className="h-screen w-full relative z-10">
+                {/* The 3D scene appears here because of View track */}
+                <div className="absolute inset-0 pointer-events-auto">
+                    <HeroOverlay />
+                </div>
             </div>
 
-            {/* Hero Section Container - Takes up full viewport height */}
-            <section className="relative h-screen w-full z-10">
-                <HeroOverlay />
-            </section>
-
-            {/* Scrollable Content Container */}
-            <section className="relative w-full min-h-screen bg-neutral-900 z-20">
-                <div className="container mx-auto px-6 md:px-12 py-24">
-                    <h2 className="text-4xl font-serif text-white/80 mb-12">Selected Works</h2>
-
-                    {/* Gallery Grid (Copied from Projects.tsx structure for consistency) */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        <div className="group relative overflow-hidden aspect-[4/5] bg-neutral-800 cursor-pointer">
-                            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors duration-500" />
-                            <div className="absolute bottom-0 left-0 p-6 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                                <h3 className="text-xl font-serif text-[#F5F1EC]">The Glass House</h3>
-                                <p className="text-sm font-sans text-[#F5F1EC]/60 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100 uppercase tracking-widest">
-                                    Residential / 2024
-                                </p>
-                            </div>
-                        </div>
-                        <div className="group relative overflow-hidden aspect-[4/5] bg-neutral-800 cursor-pointer">
-                            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors duration-500" />
-                            <div className="absolute bottom-0 left-0 p-6 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                                <h3 className="text-xl font-serif text-[#F5F1EC]">Urban Loft</h3>
-                                <p className="text-sm font-sans text-[#F5F1EC]/60 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100 uppercase tracking-widest">
-                                    Interior / 2023
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            {/* 2. PROJECTS SECTION */}
+            <section id="projects" className="relative z-10 bg-[#0a0a0a] min-h-screen">
+                <div className="py-20">
+                    <ProjectsPage />
                 </div>
             </section>
+
+            {/* 3. SERVICES SECTION */}
+            {/* 
+                We use a dedicated track div for the Services 3k Scene.
+                Since content scrolls, the scene should be visible BEHIND content?
+                Actually, View renders WHERE the div is relative to viewport.
+                If div is at viewport top, scene is at viewport top.
+                This provides the "Parallax Window" effect naturally.
+             */}
+            {/* 3. SERVICES SECTION */}
+            {/* 
+                We use a dedicated track div for the Services 3k Scene.
+                Since content scrolls, the scene should be visible BEHIND content?
+                Actually, View renders WHERE the div is relative to viewport.
+                If div is at viewport top, scene is at viewport top.
+                This provides the "Parallax Window" effect naturally.
+             */}
+            {/* 3. SERVICES SECTION */}
+            <section ref={servicesViewRef} id="services" className="relative z-10 min-h-screen">
+                {/* 
+                     ServicesContent needs to be visible ON TOP of the 3D canvas which is z-0. 
+                     This section is z-10.
+                     So text will appear over the 3D scene.
+                  */}
+                <ServicesContent scrollProgress={serviceProgress} />
+            </section>
+
+            {/* 4. CONTACT SECTION */}
+            <section id="contact" className="relative z-10 bg-[#0a0a0a] min-h-screen">
+                <Contact />
+            </section>
+
         </div>
     );
 };

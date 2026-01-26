@@ -85,25 +85,35 @@ const ArchitecturalComposition = () => {
     );
 };
 
+export const HeroSceneContent = () => {
+    return (
+        <group>
+            {/* Lighting Setup - Can be overridden or managed by parent if needed, but keeping local for now if isolated */}
+            <ambientLight intensity={1} />
+            <pointLight position={[10, 10, 10]} intensity={1.5} color="#fff" />
+            <spotLight position={[-10, 20, 10]} angle={0.3} penumbra={1} intensity={2} castShadow />
+
+            <Environment preset="city" />
+
+            <Suspense fallback={null}>
+                {/* Atmospheric Environment */}
+                {/* Subtle clouds to add depth, low opacity */}
+                <Cloud opacity={0.3} speed={0.1} bounds={[10, 2, 2]} segments={10} position={[0, 0, -5]} color="#d0cbc7" />
+
+                <ArchitecturalComposition />
+
+            </Suspense>
+        </group>
+    )
+}
+
+// Keep the original default export for backward compatibility or independent testing if needed, 
+// but Home.tsx will use HeroSceneContent.
 export const HeroScene = () => {
     return (
         <div className="fixed inset-0 z-0 bg-gradient-to-b from-[#E8E4DF] to-[#dcd8d3]">
             <Canvas camera={{ position: [0, 0, 10], fov: 30 }} dpr={[1, 2]}>
-                {/* Lighting Setup */}
-                <ambientLight intensity={1} />
-                <pointLight position={[10, 10, 10]} intensity={1.5} color="#fff" />
-                <spotLight position={[-10, 20, 10]} angle={0.3} penumbra={1} intensity={2} castShadow />
-
-                <Environment preset="city" />
-
-                <Suspense fallback={null}>
-                    {/* Atmospheric Environment */}
-                    {/* Subtle clouds to add depth, low opacity */}
-                    <Cloud opacity={0.3} speed={0.1} bounds={[10, 2, 2]} segments={10} position={[0, 0, -5]} color="#d0cbc7" />
-
-                    <ArchitecturalComposition />
-
-                </Suspense>
+                <HeroSceneContent />
             </Canvas>
         </div>
     )
